@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Web thi online</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f2f4f7;color:#222}
+.header{background:#1677ff;color:white;padding:16px 24px;font-size:22px;font-weight:bold}
+.container{max-width:1100px;margin:24px auto;padding:0 16px}
+.card{background:white;border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 3px 12px #d9d9d9}
+textarea,input,select{width:100%;padding:11px;margin:8px 0 14px;border:1px solid #ccc;border-radius:8px}
+button{border:0;border-radius:8px;padding:11px 18px;margin:5px;cursor:pointer;font-weight:bold}
+.blue{background:#1677ff;color:white}
+.green{background:#16a34a;color:white}
+.red{background:#dc2626;color:white}
+.gray{background:#e5e7eb}
+.question{border:1px solid #ddd;border-radius:12px;padding:16px;margin:14px 0}
+.option{display:block;padding:10px;border:1px solid #ddd;border-radius:8px;margin:8px 0;cursor:pointer}
+.option input{width:auto;margin-right:8px}
+.correct{color:green;font-weight:bold}
+.wrong{color:red;font-weight:bold}
+.hidden{display:none}
+.result{font-size:24px;font-weight:bold;color:#1677ff}
+</style>
+</head>
+<body>
+
+<div class="header">Hệ thống thi online</div>
+
+<div class="container">
+
+<div class="card" id="setupBox">
+<h2>Thông tin thí sinh</h2>
+<input id="studentName" placeholder="Nhập họ tên">
+
+<label>Số câu muốn làm</label>
+<input type="number" id="questionCount" value="10" min="1">
+
+<button class="blue" onclick="startExam()">Bắt đầu làm bài</button>
+<button class="gray" onclick="showAdmin()">Quản lý câu hỏi</button>
+</div>
+
+<div class="card hidden" id="examBox">
+<h2 id="examTitle"></h2>
+<div id="quiz"></div>
+<button class="green" onclick="submitExam()">Nộp bài</button>
+<button class="red" onclick="resetExam()">Làm lại</button>
+</div>
+
+<div class="card hidden" id="resultBox">
+<div class="result" id="scoreText"></div>
+<div id="detailResult"></div>
+<button class="blue" onclick="resetExam()">Làm bài mới</button>
+</div>
+
+<div class="card hidden" id="adminBox">
+<h2>Quản lý bộ câu hỏi</h2>
+<p>Mỗi dòng nhập theo mẫu:</p>
+<p><b>Câu hỏi | Đáp án A | Đáp án B | Đáp án C | Đáp án D | Đáp án đúng</b></p>
+<p>Đáp án đúng nhập: A, B, C hoặc D</p>
+
+<textarea id="questionData" rows="14">Giá Mắc cài kim loại tự buộc là bao nhiêu? | 2,520,000 | 2,646,000 | 627,900 | 327,600 | A
+Chương trình của Mắc cài kim loại tự buộc là gì? | 5 tặng 1; 20 tặng 5 | 10 tặng 3 | 5 tặng 1 | Không có | A
+Giá Mắc cài tự buộc cánh cam là bao nhiêu? | 2,520,000 | 2,646,000 | 627,900 | 300,000 | B
+Giá Minivis là bao nhiêu? | 500,000 | 2,000,000 | 800,000 | 120,000 | A
+Giá Bộ Driver là bao nhiêu? | 500,000 | 2,000,000 | 800,000 | 120,000 | B
+Giá Sáp chỉnh nha là bao nhiêu? | 20,000 | 30,000 | 80,000 | 120,000 | A
+Giá Dây Cung SS là bao nhiêu? | 120,000 | 150,000 | 200,000 | 350,000 | A
+Giá BLUE FLEX I3 là bao nhiêu? | 450,000 | 147,000 | 105,000 | 620,000 | A
+Giá MÁY NỘI NHA là bao nhiêu? | 5,019,000 | 14,490,000 | 4,011,000 | 1,680,000 | A
+Giá Tay Khoan 45 độ có đèn là bao nhiêu? | 2,000,000 | 1,500,000 | 2,300,000 | 3,000,000 | A
+Giá Bộ Đặt Đam là bao nhiêu? | 890,000 | 300,000 | 250,000 | 120,000 | A
+Giá Kim Bơm Rửa là bao nhiêu? | 250,000 | 300,000 | 200,000 | 120,000 | A</textarea>
+
+<button class="green" onclick="saveQuestions()">Lưu câu hỏi</button>
+<button class="red" onclick="clearQuestions()">Xóa dữ liệu lưu</button>
+<button class="gray" onclick="hideAdmin()">Đóng</button>
+</div>
+
+</div>
+
+<script>
+let questions = [];
+let examQuestions = [];
+let submitted = false;
+
+function loadQuestions(){
+  const saved = localStorage.getItem("exam_questions");
+  if(saved) document.getElementById("questionData").value = saved;
+
+  questions = document.getElementById("questionData").value
+    .trim()
+    .split("\n")
+    .map(line => line.split("|").map(x => x.trim()))
+    .filter(x => x.length >= 6)
+    .map(x => ({
+      question: x[0],
+      options: {A:x[1], B:x[2], C:x[3], D:x[4]},
+      answer: x[5].toUpperCase()
+    }));
+}
+
+function saveQuestions(){
+  localStorage.setItem("exam_questions", document.getElementById("questionData").value);
+  loadQuestions();
+  alert("Đã lưu bộ câu hỏi.");
+}
+
+function clearQuestions(){
+  localStorage.removeItem("exam_questions");
+  alert("Đã xóa dữ liệu đã lưu.");
+}
+
+function shuffle(arr){
+  return arr.sort(() => Math.random() - 0.5);
+}
+
+function startExam(){
+  loadQuestions();
+
+  const name = document.getElementById("studentName").value.trim();
+  if(!name){
+    alert("Vui lòng nhập họ tên.");
+    return;
+  }
+
+  let count = Number(document.getElementById("questionCount").value);
+  if(count > questions.length) count = questions.length;
+
+  examQuestions = shuffle([...questions]).slice(0, count);
+  submitted = false;
+
+  document.getElementById("setupBox").classList.add("hidden");
+  document.getElementById("resultBox").classList.add("hidden");
+  document.getElementById("examBox").classList.remove("hidden");
+  document.getElementById("examTitle").innerText = "Bài thi của: " + name;
+
+  renderExam();
+}
+
+function renderExam(){
+  let html = "";
+
+  examQuestions.forEach((q, i) => {
+    html += `
+      <div class="question">
+        <h3>Câu ${i + 1}: ${q.question}</h3>
+        ${["A","B","C","D"].map(k => `
+          <label class="option">
+            <input type="radio" name="q${i}" value="${k}">
+            ${k}. ${q.options[k]}
+          </label>
+        `).join("")}
+      </div>
+    `;
+  });
+
+  document.getElementById("quiz").innerHTML = html;
+}
+
+function submitExam(){
+  if(submitted) return;
+  submitted = true;
+
+  let score = 0;
+  let detail = "";
+
+  examQuestions.forEach((q, i) => {
+    const chosen = document.querySelector(`input[name="q${i}"]:checked`);
+    const userAnswer = chosen ? chosen.value : "";
+
+    if(userAnswer === q.answer) score++;
+
+    detail += `
+      <div class="question">
+        <h3>Câu ${i + 1}: ${q.question}</h3>
+        <p>Bạn chọn: <b>${userAnswer || "Chưa chọn"}</b></p>
+        <p>Đáp án đúng: <b>${q.answer}. ${q.options[q.answer]}</b></p>
+        <p class="${userAnswer === q.answer ? "correct" : "wrong"}">
+          ${userAnswer === q.answer ? "Đúng" : "Sai"}
+        </p>
+      </div>
+    `;
+  });
+
+  document.getElementById("examBox").classList.add("hidden");
+  document.getElementById("resultBox").classList.remove("hidden");
+
+  document.getElementById("scoreText").innerText =
+    `Điểm: ${score}/${examQuestions.length} - ${Math.round(score / examQuestions.length * 100)}%`;
+
+  document.getElementById("detailResult").innerHTML = detail;
+}
+
+function resetExam(){
+  examQuestions = [];
+  submitted = false;
+
+  document.getElementById("quiz").innerHTML = "";
+  document.getElementById("scoreText").innerHTML = "";
+  document.getElementById("detailResult").innerHTML = "";
+
+  document.getElementById("setupBox").classList.remove("hidden");
+  document.getElementById("examBox").classList.add("hidden");
+  document.getElementById("resultBox").classList.add("hidden");
+}
+
+function showAdmin(){
+  document.getElementById("adminBox").classList.remove("hidden");
+}
+
+function hideAdmin(){
+  document.getElementById("adminBox").classList.add("hidden");
+}
+
+loadQuestions();
+</script>
+
+</body>
+</html>
